@@ -162,8 +162,8 @@ export const INITIAL_USERS: AppUser[] = [
   },
   {
     id: "USR-014",
-    name: "Aswthi Preman",
-    email: "aswthi.preman@churnguard.example",
+    name: "Aswathi Preman",
+    email: "aswathi.preman@churnguard.example",
     role: "admin",
     status: "active",
     team: "Customer Success — EMEA",
