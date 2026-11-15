@@ -230,8 +230,8 @@ export const monitoringPoints = pgTable("monitoring_points", {
 export const driftMetrics = pgTable("drift_metrics", {
   id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
   feature: text("feature").notNull(),
-  baseline: numeric("baseline", { precision: 6, scale: 4 }),
-  current: numeric("current", { precision: 6, scale: 4 }),
+  baseline: numeric("baseline", { precision: 10, scale: 4 }),
+  current: numeric("current", { precision: 10, scale: 4 }),
   driftScore: numeric("drift_score", { precision: 5, scale: 4 }).notNull(),
   status: text("status").default("stable"),
   severity: text("severity").default("low"),
