@@ -1,10 +1,10 @@
-import { FlaskConical } from "lucide-react";
+import { Database } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { DEMO_NOTICE, DEMO_DATA_LABEL } from "@/constants/app";
+import { DATA_SOURCE_NOTICE, DATA_SOURCE_LABEL } from "@/constants/app";
 import { cn } from "@/lib/utils";
 
-export function DemoBadge({ className }: { className?: string }) {
+export function DatabaseBadge({ className }: { className?: string }) {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
@@ -15,12 +15,12 @@ export function DemoBadge({ className }: { className?: string }) {
             className
           )}
         >
-          <FlaskConical className="size-3" />
-          {DEMO_DATA_LABEL}
+          <Database className="size-3" />
+          {DATA_SOURCE_LABEL}
         </Badge>
       </TooltipTrigger>
       <TooltipContent side="bottom" className="max-w-xs text-balance">
-        {DEMO_NOTICE}
+        {DATA_SOURCE_NOTICE}
       </TooltipContent>
     </Tooltip>
   );

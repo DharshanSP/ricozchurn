@@ -4,6 +4,7 @@ import * as React from "react";
 import { Activity, BarChart3, Bot, Clock, RefreshCw, ShieldAlert, Target, Zap, type LucideIcon } from "lucide-react";
 import { ResponsiveContainer, LineChart, Line, CartesianGrid, XAxis, YAxis, Tooltip } from "recharts";
 import {
+  useActivateModelVersion,
   useDriftIndicators,
   useModelOverview,
   useModelVersions,
@@ -18,7 +19,7 @@ import type { KpiMetric } from "@/types/dashboard";
 import type { DriftIndicator, ModelMetrics, ModelVersion } from "@/types/model";
 import type { DataTableColumn } from "@/components/common/data-table";
 import { PageHeader } from "@/components/common/page-header";
-import { DemoBadge } from "@/components/common/demo-badge";
+import { DatabaseBadge } from "@/components/common/demo-badge";
 import { KpiCard } from "@/components/dashboard/kpi-card";
 import { StatusBadge } from "@/components/common/status-badge";
 import { DataTable } from "@/components/common/data-table";
@@ -104,6 +105,8 @@ export default function ModelMonitoringPage() {
   const drift = useDriftIndicators();
   const summary = useMonitoringSummary();
   const { can } = useAuth();
+  const activateVersion = useActivateModelVersion();
+  const canActivate = can("models.manage");
 
   const isLoading =
     overview.isLoading ||
@@ -142,7 +145,7 @@ export default function ModelMonitoringPage() {
         <PageHeader
           title="Model Monitoring"
           description="Track model performance, prediction volume, and feature drift for the churn prediction models."
-          badges={<DemoBadge />}
+          badges={<DatabaseBadge />}
         />
         <EmptyState
           icon={ShieldAlert}
@@ -159,7 +162,7 @@ export default function ModelMonitoringPage() {
         <PageHeader
           title="Model Monitoring"
           description="Track model performance, prediction volume, and feature drift for the churn prediction models."
-          badges={<DemoBadge />}
+          badges={<DatabaseBadge />}
         />
         <PageSkeleton />
       </>
@@ -172,7 +175,7 @@ export default function ModelMonitoringPage() {
         <PageHeader
           title="Model Monitoring"
           description="Track model performance, prediction volume, and feature drift for the churn prediction models."
-          badges={<DemoBadge />}
+          badges={<DatabaseBadge />}
         />
         <ErrorState onRetry={onRetry} />
       </>
@@ -365,15 +368,16 @@ export default function ModelMonitoringPage() {
     {
       key: "actions",
       header: "Actions",
-      cell: (row) => (
-        <Button
-          size="sm"
-          onClick={() => toasts.demoSaved(`Set ${row.version} as active`)}
-          disabled={row.status === "production"}
-        >
-          {row.status === "production" ? "Active" : "Set active"}
-        </Button>
-      ),
+      cell: (row) =>
+        canActivate ? (
+          <Button
+            size="sm"
+            onClick={() => activateVersion.mutate(row.version)}
+            disabled={row.status === "production" || activateVersion.isPending}
+          >
+            {row.status === "production" ? "Active" : "Set active"}
+          </Button>
+        ) : null,
     },
   ];
 
@@ -426,7 +430,7 @@ export default function ModelMonitoringPage() {
       <PageHeader
         title="Model Monitoring"
         description="Model performance, prediction volume, and drift metrics for the churn prediction models."
-        badges={<DemoBadge />}
+        badges={<DatabaseBadge />}
       />
 
       <section

@@ -1,12 +1,6 @@
 import { toast } from "sonner";
 
-const DEMO_DESCRIPTION =
-  "Demo mode — this action updated local sample data only, not a production database.";
-
 export const toasts = {
-  demoSaved(message: string) {
-    toast.success(message, { description: DEMO_DESCRIPTION });
-  },
   success(message: string, description?: string) {
     toast.success(message, { description });
   },
@@ -18,13 +12,13 @@ export const toasts = {
   },
   exportStarted(message: string) {
     toast.success(message, {
-      description: "Generated locally from sample data for demonstration.",
+      description: "The file was generated in your browser from database results.",
     });
   },
   notConnected(feature: string) {
     toast.info(`${feature} is not connected yet`, {
       description:
-        "This prototype stops at the API boundary. Connect the service layer to enable it.",
+        "This feature is not configured for this workspace yet.",
     });
   },
 };

@@ -44,7 +44,7 @@ export function useCreateImport() {
     onSuccess: (record) => {
       queryClient.invalidateQueries({ queryKey: dataKeys.imports });
       queryClient.invalidateQueries({ queryKey: dataKeys.summary });
-      toasts.demoSaved(`Import ${record.id} queued in the demo store.`);
+      toasts.success(`Import ${record.id} queued.`);
     },
   });
 }

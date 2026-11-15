@@ -20,11 +20,10 @@ import {
 } from "recharts";
 import { useReportPayload, useReports } from "@/hooks/use-analytics";
 import { useAuth } from "@/lib/auth";
-import { formatCurrency, formatNumber, formatPercent, titleCase } from "@/lib/format";
+import { formatCurrency, formatPercent, titleCase } from "@/lib/format";
 import { toasts } from "@/lib/toast";
-import type { ReportDefinition } from "@/types/analytics";
 import { PageHeader } from "@/components/common/page-header";
-import { DemoBadge } from "@/components/common/demo-badge";
+import { DatabaseBadge } from "@/components/common/demo-badge";
 import { KpiCard } from "@/components/dashboard/kpi-card";
 import { DataTable } from "@/components/common/data-table";
 import { ExportButton } from "@/components/common/export-button";
@@ -34,7 +33,7 @@ import { EmptyState } from "@/components/common/empty-state";
 import { PageSkeleton, ChartSkeleton } from "@/components/common/loading-state";
 import { ChartCard } from "@/components/charts/chart-card";
 import { ChartLegend, ChartTooltipContent } from "@/components/charts/chart-tooltip";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardAction } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -43,6 +42,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import type { DataTableColumn } from "@/components/common/data-table";
+import { getReportPayload } from "@/services/api/analytics";
 
 const CHART_COLORS = ["#2563eb", "#0ea5e9", "#84cc16", "#f59e0b", "#ef4444"];
 
@@ -60,7 +60,52 @@ const INCLUDE_FIELD_OPTIONS = [
   "Assigned owners",
 ];
 
+const FIELD_COLUMN_PATTERNS: Record<string, RegExp> = {
+  "Customer details": /customer|segment|industry|plan|account|country/i,
+  "Risk scores": /risk|churn|probability|score|high|medium|low/i,
+  "MRR exposure": /mrr|revenue|value/i,
+  Timestamps: /date|time|month|at/i,
+  "Assigned owners": /owner|csm|assignee|reviewer/i,
+};
+
+function downloadReportCsv(
+  filename: string,
+  columns: { header: string; key: string }[],
+  rows: Record<string, unknown>[]
+) {
+  const escapeCsv = (value: unknown) => {
+    const text = String(value ?? "");
+    return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+  };
+  const header = columns.map((column) => escapeCsv(column.header)).join(",");
+  const body = rows
+    .map((row) => columns.map((column) => escapeCsv(row[column.key])).join(","))
+    .join("\n");
+  const blob = new Blob([`${header}\n${body}`], {
+    type: "text/csv;charset=utf-8;",
+  });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename.endsWith(".csv") ? filename : `${filename}.csv`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
+
 export default function AnalyticsPage() {
+  const [dateRange, setDateRange] = useState(() => getPresetRange("30d"));
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [form, setForm] = useState<{
+    reportId: string;
+    format: "csv" | "pdf";
+    includeFields: string[];
+  }>({
+    reportId: "",
+    format: "csv",
+    includeFields: ["Customer details", "Risk scores"],
+  });
   const reportsQuery = useReports();
   const overallChurnPayload = useReportPayload("overall-churn");
   const churnBySegmentPayload = useReportPayload("churn-by-segment");
@@ -92,7 +137,7 @@ export default function AnalyticsPage() {
         <PageHeader
           title="Analytics & Reports"
           description="Churn analytics, report generation, and data export for the monitored book of business."
-          badges={<DemoBadge />}
+          badges={<DatabaseBadge />}
         />
         <PageSkeleton />
       </>
@@ -105,7 +150,7 @@ export default function AnalyticsPage() {
         <PageHeader
           title="Analytics & Reports"
           description="Churn analytics, report generation, and data export for the monitored book of business."
-          badges={<DemoBadge />}
+          badges={<DatabaseBadge />}
         />
         <ErrorState onRetry={onRetry} />
       </>
@@ -118,7 +163,7 @@ export default function AnalyticsPage() {
         <PageHeader
           title="Analytics & Reports"
           description="Churn analytics, report generation, and data export for the monitored book of business."
-          badges={<DemoBadge />}
+          badges={<DatabaseBadge />}
         />
         <EmptyState
           icon={LayoutGrid}
@@ -177,7 +222,7 @@ export default function AnalyticsPage() {
       changeLabel: "",
       trend: "flat" as const,
       positiveIsGood: true,
-      hint: "Report definitions available in demo workspace",
+      hint: "Report definitions available in this workspace",
       icon: LayoutGrid,
       tone: "primary" as const,
     },
@@ -222,33 +267,49 @@ export default function AnalyticsPage() {
     },
   ];
 
-  const [dateRange, setDateRange] = useState(() => getPresetRange("30d"));
-
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [form, setForm] = useState<{
-    reportId: string;
-    format: "csv" | "pdf";
-    includeFields: string[];
-  }>({
-    reportId: reports[0]?.id ?? "",
-    format: "csv",
-    includeFields: ["Customer details", "Risk scores"],
-  });
-
   const selectedReport =
     reports.find((r) => r.id === form.reportId) ?? reports[0];
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const parsed = REPORT_FORM_SCHEMA.parse(form);
+    if (!can("analytics.export")) {
+      toasts.error("Report export permission required");
+      return;
+    }
+    const parsed = REPORT_FORM_SCHEMA.parse({
+      ...form,
+      reportId: form.reportId || reports[0]?.id || "",
+    });
     if (parsed.format === "pdf") {
-      toasts.notConnected("Report generation");
-    } else {
+      toasts.notConnected("PDF report export");
+      return;
+    }
+    try {
+      const payload = await getReportPayload(parsed.reportId);
+      const selectedColumns = payload.columns.filter((column) =>
+        parsed.includeFields.some((field) =>
+          FIELD_COLUMN_PATTERNS[field]?.test(column)
+        )
+      );
+      const columns = selectedColumns.length ? selectedColumns : payload.columns;
+      const rows = payload.rows.map((row) =>
+        Object.fromEntries(columns.map((column) => [column, row[column]]))
+      );
+      downloadReportCsv(
+        `churnguard-${parsed.reportId}`,
+        columns.map((column) => ({ header: column, key: column })),
+        rows
+      );
       toasts.exportStarted(
-        `Report "${selectedReport?.title ?? parsed.reportId}" queued for CSV export`,
+        `Report "${selectedReport?.title ?? parsed.reportId}" downloaded as CSV.`
+      );
+      setDialogOpen(false);
+    } catch (error) {
+      toasts.error(
+        "Could not generate report",
+        error instanceof Error ? error.message : "The report request failed."
       );
     }
-    setDialogOpen(false);
   }
 
   type ReportRow = {
@@ -257,7 +318,6 @@ export default function AnalyticsPage() {
   type: string;
   format: string;
   generatedAt: string;
-  generatedBy: string;
   status: string;
 };
 
@@ -289,9 +349,8 @@ function toggleIncludeField(field: string) {
     name: report.title,
     type: titleCase(report.category),
     format: report.supportedFormats.map((f) => f.toUpperCase()).join(" + "),
-    generatedAt: "Just now",
-    generatedBy: "Demo workspace",
-    status: "Available",
+    generatedAt: "—",
+    status: "Ready",
   }));
 
   const versionColumns: DataTableColumn<ReportRow>[] = [
@@ -327,14 +386,34 @@ function toggleIncludeField(field: string) {
         <div className="flex items-center gap-2">
           <Button
             size="sm"
-            onClick={() => toasts.exportStarted(`Downloaded ${row.name}`)}
+            onClick={async () => {
+              if (!can("analytics.export")) {
+                toasts.error("Report export permission required");
+                return;
+              }
+              try {
+                const payload = await getReportPayload(row.id);
+                downloadReportCsv(
+                  `churnguard-${row.id}`,
+                  payload.columns.map((column) => ({ header: column, key: column })),
+                  payload.rows
+                );
+                toasts.exportStarted(`Report "${row.name}" downloaded as CSV.`);
+              } catch (error) {
+                toasts.error(
+                  "Could not generate report",
+                  error instanceof Error ? error.message : "The report request failed."
+                );
+              }
+            }}
           >
             Download
           </Button>
           <Button
             size="sm"
             variant="outline"
-            onClick={() => toasts.notConnected("Report scheduling")}
+            disabled
+            title="Report scheduling is not configured."
           >
             Schedule
           </Button>
@@ -348,7 +427,7 @@ function toggleIncludeField(field: string) {
       <PageHeader
         title="Analytics & Reports"
         description="Churn analytics, report generation, and data export for the monitored book of business."
-        badges={<DemoBadge />}
+        badges={<DatabaseBadge />}
         actions={
           <ExportButton
             filename="analytics-reports"
@@ -602,7 +681,7 @@ function toggleIncludeField(field: string) {
 
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <DateRangePicker value={dateRange} onChange={setDateRange} />
-        <p className="text-xs text-muted-foreground">Sample period</p>
+        <p className="text-xs text-muted-foreground">Reporting period</p>
       </div>
 
       <Separator className="my-6" />
@@ -610,14 +689,22 @@ function toggleIncludeField(field: string) {
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
           <div>
-            <CardTitle>Reports</CardTitle>
+            <CardTitle>Available reports</CardTitle>
             <CardDescription>
-              Generated reports from sample data. Download produces a CSV
-              export; scheduling is not connected in demo mode.
+              Reports are generated from saved database records. Scheduled
+              delivery is not configured.
             </CardDescription>
           </div>
           <CardAction>
-            <Button onClick={() => setDialogOpen(true)}>Generate report</Button>
+            <Button onClick={() => {
+              setForm((current) => ({
+                ...current,
+                reportId: current.reportId || reports[0]?.id || "",
+              }));
+              setDialogOpen(true);
+            }}>
+              Generate report
+            </Button>
           </CardAction>
         </CardHeader>
         <CardContent className="px-0">
@@ -632,15 +719,12 @@ function toggleIncludeField(field: string) {
       </Card>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogTrigger asChild>
-          <Button>Generate report</Button>
-        </DialogTrigger>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Generate report</DialogTitle>
             <DialogDescription>
-              Create a report from sample data. Delivery is simulated in demo
-              mode.
+              Generate and download a CSV from saved database records. PDF
+              export and scheduled delivery are not configured.
             </DialogDescription>
           </DialogHeader>
           <Separator className="my-4" />

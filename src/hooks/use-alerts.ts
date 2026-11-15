@@ -3,6 +3,7 @@ import type { AlertStatus } from "@/types/alert";
 import {
   getAlertCounts,
   getAlerts,
+  acknowledgeOpenAlerts,
   updateAlert,
   type AlertQuery,
 } from "@/services/api/alerts";
@@ -36,7 +37,22 @@ export function useUpdateAlert() {
     onSuccess: (updated) => {
       queryClient.invalidateQueries({ queryKey: alertKeys.all });
       queryClient.invalidateQueries({ queryKey: ["dashboard"] });
-      toasts.demoSaved(`Alert ${updated.id} updated in the demo store.`);
+      toasts.success(`Alert ${updated.id} updated.`);
+    },
+  });
+}
+
+export function useAcknowledgeOpenAlerts() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: acknowledgeOpenAlerts,
+    onSuccess: (count) => {
+      queryClient.invalidateQueries({ queryKey: alertKeys.all });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+      toasts.success(`${count} open alert${count === 1 ? "" : "s"} acknowledged.`);
+    },
+    onError: (error: Error) => {
+      toasts.error("Could not acknowledge alerts", error.message);
     },
   });
 }

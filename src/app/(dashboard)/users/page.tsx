@@ -35,7 +35,7 @@ import { FilterSelect } from "@/components/common/filter-select";
 import { DataTable } from "@/components/common/data-table";
 import { ExportButton } from "@/components/common/export-button";
 import { PageHeader } from "@/components/common/page-header";
-import { DemoBadge } from "@/components/common/demo-badge";
+import { DatabaseBadge } from "@/components/common/demo-badge";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { ErrorState } from "@/components/common/error-state";
 import { TableSkeleton } from "@/components/common/loading-state";
@@ -44,7 +44,12 @@ import { useAuth } from "@/lib/auth";
 import { toasts } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { formatRelative, initials } from "@/lib/format";
-import { useUsers, useUpdateUser, useToggleUserStatus } from "@/hooks/use-users";
+import {
+  useCreateUser,
+  useUsers,
+  useUpdateUser,
+  useToggleUserStatus,
+} from "@/hooks/use-users";
 import { ROLE_LABELS } from "@/constants/roles";
 import {
   USER_ROLES,
@@ -105,6 +110,7 @@ export default function UsersPage() {
   };
 
   const usersQuery = useUsers(query);
+  const createUser = useCreateUser();
   const updateUser = useUpdateUser();
   const toggleUserStatus = useToggleUserStatus();
 
@@ -127,6 +133,62 @@ export default function UsersPage() {
   const [deactivateUser, setDeactivateUser] = React.useState<AppUser | null>(
     null
   );
+  const [createDialogOpen, setCreateDialogOpen] = React.useState(false);
+  const [createdCredentials, setCreatedCredentials] = React.useState<{
+    email: string;
+    password: string;
+  } | null>(null);
+  const [newUser, setNewUser] = React.useState({
+    name: "",
+    email: "",
+    role: "viewer" as UserRole,
+    team: "",
+    phone: "",
+  });
+
+  function handleCreateUser(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    createUser.mutate(
+      { ...newUser, sendInvite: false },
+      {
+        onSuccess: (user) => {
+          if (!user.initialPassword) {
+            toasts.error(
+              "The account was created without a temporary password.",
+              "Set the password through your configured account recovery process."
+            );
+            setCreateDialogOpen(false);
+            return;
+          }
+          setCreatedCredentials({
+            email: user.email,
+            password: user.initialPassword,
+          });
+          setNewUser({
+            name: "",
+            email: "",
+            role: "viewer",
+            team: "",
+            phone: "",
+          });
+          setCreateDialogOpen(false);
+        },
+      }
+    );
+  }
+
+  async function copyInitialPassword() {
+    if (!createdCredentials) return;
+    try {
+      await navigator.clipboard.writeText(createdCredentials.password);
+      toasts.success("Temporary password copied.");
+    } catch (error) {
+      toasts.error(
+        "Could not copy the password",
+        error instanceof Error ? error.message : "Clipboard access was denied."
+      );
+    }
+  }
 
   function handleRoleChange(user: AppUser, nextRole: UserRole) {
     updateUser.mutate({ id: user.id, patch: { role: nextRole } });
@@ -252,7 +314,7 @@ export default function UsersPage() {
         <PageHeader
           title="User Management"
           description="Manage platform users, roles and access."
-          badges={<DemoBadge />}
+          badges={<DatabaseBadge />}
         />
         <ErrorState onRetry={() => usersQuery.refetch()} />
       </div>
@@ -264,7 +326,7 @@ export default function UsersPage() {
       <PageHeader
         title="User Management"
         description="Manage platform users, roles and access."
-        badges={<DemoBadge />}
+        badges={<DatabaseBadge />}
         actions={
           <>
             <Button
@@ -278,13 +340,14 @@ export default function UsersPage() {
               />
               Refresh
             </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => toasts.notConnected("User invitation")}
-            >
-              Invite user
-            </Button>
+            {canManage ? (
+              <Button
+                size="sm"
+                onClick={() => setCreateDialogOpen(true)}
+              >
+                Add user
+              </Button>
+            ) : null}
             <ExportButton
               filename="churnguard-users"
               columns={[
@@ -437,6 +500,129 @@ export default function UsersPage() {
           />
         </div>
       </div>
+
+      <Dialog
+        open={createDialogOpen}
+        onOpenChange={setCreateDialogOpen}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Create user account</DialogTitle>
+            <DialogDescription>
+              The new account is saved to PostgreSQL. Its temporary password is shown once.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleCreateUser} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="new-user-name">Name</Label>
+              <Input
+                id="new-user-name"
+                required
+                maxLength={160}
+                value={newUser.name}
+                onChange={(event) =>
+                  setNewUser((current) => ({ ...current, name: event.target.value }))
+                }
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="new-user-email">Email</Label>
+              <Input
+                id="new-user-email"
+                type="email"
+                required
+                maxLength={320}
+                value={newUser.email}
+                onChange={(event) =>
+                  setNewUser((current) => ({ ...current, email: event.target.value }))
+                }
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="new-user-role">Role</Label>
+              <Select
+                value={newUser.role}
+                onValueChange={(value) =>
+                  setNewUser((current) => ({ ...current, role: value as UserRole }))
+                }
+              >
+                <SelectTrigger id="new-user-role">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {ROLE_OPTIONS.map((option) => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {option.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="new-user-team">Team</Label>
+              <Input
+                id="new-user-team"
+                required
+                maxLength={160}
+                value={newUser.team}
+                onChange={(event) =>
+                  setNewUser((current) => ({ ...current, team: event.target.value }))
+                }
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="new-user-phone">Phone (optional)</Label>
+              <Input
+                id="new-user-phone"
+                maxLength={80}
+                value={newUser.phone}
+                onChange={(event) =>
+                  setNewUser((current) => ({ ...current, phone: event.target.value }))
+                }
+              />
+            </div>
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setCreateDialogOpen(false)}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" disabled={createUser.isPending}>
+                {createUser.isPending ? "Creating…" : "Create account"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={Boolean(createdCredentials)}
+        onOpenChange={(open) => {
+          if (!open) setCreatedCredentials(null);
+        }}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Account created</DialogTitle>
+            <DialogDescription>
+              Share this temporary password with {createdCredentials?.email}. It cannot be retrieved after closing this dialog.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="rounded-md border bg-muted/40 p-3 font-mono text-sm select-all">
+            {createdCredentials?.password}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setCreatedCredentials(null)}>
+              Close
+            </Button>
+            <Button onClick={() => void copyInitialPassword()}>
+              Copy password
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog
         open={!!editUser}

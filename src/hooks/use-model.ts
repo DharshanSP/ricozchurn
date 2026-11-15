@@ -1,11 +1,13 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   getDriftIndicators,
   getModelOverview,
   getModelVersions,
+  activateModelVersion,
   getMonitoringSeries,
   getMonitoringSummary,
 } from "@/services/api/models";
+import { toasts } from "@/lib/toast";
 
 export const modelKeys = {
   all: ["model"] as const,
@@ -22,6 +24,20 @@ export function useModelOverview() {
 
 export function useModelVersions() {
   return useQuery({ queryKey: modelKeys.versions, queryFn: getModelVersions });
+}
+
+export function useActivateModelVersion() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: activateModelVersion,
+    onSuccess: (version) => {
+      queryClient.invalidateQueries({ queryKey: modelKeys.all });
+      toasts.success(`Model version ${version.version} activated.`);
+    },
+    onError: (error: Error) => {
+      toasts.error("Could not activate model version", error.message);
+    },
+  });
 }
 
 export function useMonitoringSeries() {

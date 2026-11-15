@@ -18,7 +18,7 @@ import { KpiCard } from "@/components/dashboard/kpi-card";
 import { DataTable } from "@/components/common/data-table";
 import { ExportButton } from "@/components/common/export-button";
 import { PageHeader } from "@/components/common/page-header";
-import { DemoBadge } from "@/components/common/demo-badge";
+import { DatabaseBadge } from "@/components/common/demo-badge";
 import { ErrorState } from "@/components/common/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { DataTableColumn } from "@/components/common/data-table";
@@ -244,7 +244,7 @@ export default function DataManagementPage() {
       <PageHeader
         title="Data Management"
         description="Manage datasets, track import jobs and monitor data quality."
-        badges={<DemoBadge />}
+        badges={<DatabaseBadge />}
         actions={
           <>
             <ExportButton

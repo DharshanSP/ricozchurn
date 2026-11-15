@@ -76,7 +76,7 @@ export default function AuthLayout({
 
         <div className="relative mt-10 flex items-center gap-2 text-[11px] text-sidebar-foreground/50">
           <ShieldCheck className="size-3.5" />
-          Demo environment · sample data only · no production database
+          Database-backed customer success workspace
         </div>
       </aside>
 

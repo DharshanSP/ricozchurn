@@ -4,7 +4,7 @@ import * as React from "react";
 import { Menu, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import { DemoBadge } from "@/components/common/demo-badge";
+import { DatabaseBadge } from "@/components/common/demo-badge";
 import { AppBreadcrumbs } from "./breadcrumbs";
 import { GlobalSearch } from "./global-search";
 import { NotificationPanel } from "./notification-panel";
@@ -44,7 +44,7 @@ export function Header({ onOpenMobileNav }: { onOpenMobileNav: () => void }) {
 
         <div className="flex items-center gap-1">
           <div className="mr-1 hidden xl:block">
-            <DemoBadge />
+            <DatabaseBadge />
           </div>
 
           <Button

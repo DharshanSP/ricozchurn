@@ -107,8 +107,7 @@ function SidebarFooter({ collapsed }: { collapsed: boolean }) {
             </span>
           </TooltipTrigger>
           <TooltipContent side="right" sideOffset={10} className="max-w-60">
-            Demo environment with sample data. No production database is
-            connected.
+            This workspace reads and writes records in its configured PostgreSQL database.
           </TooltipContent>
         </Tooltip>
       </div>
@@ -120,10 +119,10 @@ function SidebarFooter({ collapsed }: { collapsed: boolean }) {
       <div className="rounded-lg border border-sidebar-border/60 bg-white/[0.03] p-2.5">
         <p className="flex items-center gap-1.5 text-[11px] font-medium text-sidebar-foreground">
           <Info className="size-3.5" />
-          Demo environment
+          Database-backed workspace
         </p>
         <p className="mt-1 text-[11px] leading-relaxed text-sidebar-foreground/55">
-          Sample data only. Changes are stored in memory and reset on refresh.
+          Records persist in the configured PostgreSQL database.
         </p>
       </div>
     </div>

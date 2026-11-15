@@ -28,10 +28,10 @@ export function useCreateUser() {
     mutationFn: (input: CreateUserInput) => createUser(input),
     onSuccess: (user) => {
       queryClient.invalidateQueries({ queryKey: userKeys.all });
-      toasts.demoSaved(
+      toasts.success(
         user.status === "invited"
-          ? `Invitation prepared for ${user.email} in the demo store.`
-          : `${user.name} added to the demo store.`
+          ? `Account for ${user.email} was created as invited; no email was sent.`
+          : `${user.name} added.`
       );
     },
   });
@@ -46,7 +46,7 @@ export function useUpdateUser() {
     }) => updateUser(input.id, input.patch),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: userKeys.all });
-      toasts.demoSaved("User updated in the demo store.");
+      toasts.success("User updated.");
     },
   });
 }
@@ -57,7 +57,7 @@ export function useToggleUserStatus() {
     mutationFn: (id: string) => toggleUserStatus(id),
     onSuccess: (user) => {
       queryClient.invalidateQueries({ queryKey: userKeys.all });
-      toasts.demoSaved(
+      toasts.success(
         `${user.name} is now ${user.status === "active" ? "active" : "inactive"}.`
       );
     },

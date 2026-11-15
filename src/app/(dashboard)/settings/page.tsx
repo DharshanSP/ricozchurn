@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { PageHeader } from "@/components/common/page-header";
-import { DemoBadge } from "@/components/common/demo-badge";
+import { DatabaseBadge } from "@/components/common/demo-badge";
 import { ErrorState } from "@/components/common/error-state";
 import { PageSkeleton } from "@/components/common/loading-state";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
@@ -43,7 +43,7 @@ export default function SettingsPage() {
         <PageHeader
           title="Settings"
           description="Organisation and risk configuration."
-          badges={<DemoBadge />}
+          badges={<DatabaseBadge />}
         />
         <ErrorState
           title="Access denied"
@@ -74,7 +74,7 @@ export default function SettingsPage() {
         <PageHeader
           title="Settings"
           description="Organisation and risk configuration."
-          badges={<DemoBadge />}
+          badges={<DatabaseBadge />}
         />
         <PageSkeleton />
       </div>
@@ -87,7 +87,7 @@ export default function SettingsPage() {
         <PageHeader
           title="Settings"
           description="Organisation and risk configuration."
-          badges={<DemoBadge />}
+          badges={<DatabaseBadge />}
         />
         <ErrorState onRetry={() => settingsQuery.refetch()} />
       </div>
@@ -122,7 +122,7 @@ export default function SettingsPage() {
       <PageHeader
         title="Settings"
         description="Organisation and risk configuration."
-        badges={<DemoBadge />}
+        badges={<DatabaseBadge />}
       />
 
       <Tabs value={tab} onValueChange={(value) => setTab(value as TabValue)} className="w-full">

@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { CUSTOMERS } from "@/mock-data/customers";
+import { useCustomerOptions } from "@/hooks/use-customers";
 import { ALL_NAV_ITEMS } from "@/constants/navigation";
 import { RISK_CONFIG } from "@/constants/risk";
 
@@ -25,6 +25,7 @@ export function GlobalSearch({
 }) {
   const router = useRouter();
   const [query, setQuery] = React.useState("");
+  const customersQuery = useCustomerOptions();
 
   React.useEffect(() => {
     if (!open) setQuery("");
@@ -37,7 +38,7 @@ export function GlobalSearch({
       item.title.toLowerCase().includes(term) ||
       item.description.toLowerCase().includes(term)
   ).slice(0, 5);
-  const customers = CUSTOMERS.filter(
+  const customers = (customersQuery.data ?? []).filter(
     (customer) =>
       term &&
       (customer.name.toLowerCase().includes(term) ||
@@ -128,7 +129,9 @@ export function GlobalSearch({
 
           {pages.length === 0 && customers.length === 0 ? (
             <p className="px-3 py-8 text-center text-sm text-muted-foreground">
-              No results for “{query}”. Try a different term.
+              {customersQuery.isError
+                ? `Customer search failed: ${customersQuery.error.message}`
+                : `No results for “${query}”. Try a different term.`}
             </p>
           ) : null}
         </div>

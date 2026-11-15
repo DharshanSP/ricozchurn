@@ -40,7 +40,7 @@ import {
 } from "recharts";
 import { ChartTooltipContent } from "@/components/charts/chart-tooltip";
 import { PageHeader } from "@/components/common/page-header";
-import { DemoBadge } from "@/components/common/demo-badge";
+import { DatabaseBadge } from "@/components/common/demo-badge";
 import { ErrorState } from "@/components/common/error-state";
 import type { CustomerDetail } from "@/types/customer";
 
@@ -50,12 +50,12 @@ function probabilityTone(probability: number) {
   return "success";
 }
 
-export default async function CustomerProfilePage({
+export default function CustomerProfilePage({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const { id } = await params;
+  const { id } = React.use(params);
   const query = useCustomerProfile(id);
 
   const customer = query.data?.customer;
@@ -110,7 +110,7 @@ export default async function CustomerProfilePage({
             >
               {customer.accountStatus}
             </Badge>
-            <DemoBadge />
+            <DatabaseBadge />
           </>
         }
         actions={

@@ -1,84 +1,62 @@
-import type { SessionUser, UserRole } from "@/types/user";
-import { DEMO_CURRENT_USER } from "@/mock-data/users";
+import type { Permission, SessionUser } from "@/types/user";
 import { roleHasPermission } from "@/constants/roles";
-import type { Permission } from "@/types/user";
-
-/**
- * Demo-only authentication service.
- *
- * This intentionally does not behave like a production auth provider: there is
- * no credential store, token exchange or server-side session. It exists so the
- * login UI and role-based visibility can be demonstrated. Replace with a real
- * identity provider before deployment.
- */
-const STORAGE_KEY = "churnguard.demo.session";
 
 export interface SignInInput {
   email: string;
   password: string;
-  role: UserRole;
   remember: boolean;
 }
 
-function displayNameFromEmail(email: string): string {
-  const localPart = email.split("@")[0] ?? "demo.user";
-  return localPart
-    .split(/[._-]/)
-    .filter(Boolean)
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(" ");
+async function authRequest<T>(
+  method: "GET" | "POST" | "DELETE",
+  input?: SignInInput
+): Promise<T> {
+  const response = await fetch("/api/auth", {
+    method,
+    credentials: "same-origin",
+    ...(input
+      ? {
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(input),
+        }
+      : {}),
+  });
+
+  if (response.status === 204) return undefined as T;
+
+  let payload: unknown;
+  try {
+    payload = await response.json();
+  } catch {
+    throw new Error("The authentication server returned an invalid response.");
+  }
+
+  if (!response.ok) {
+    const message =
+      typeof payload === "object" &&
+      payload !== null &&
+      "error" in payload &&
+      typeof payload.error === "string"
+        ? payload.error
+        : "Authentication request failed.";
+    throw new Error(message);
+  }
+
+  return payload as T;
 }
 
 export async function signIn(input: SignInInput): Promise<SessionUser> {
-  await new Promise((resolve) => setTimeout(resolve, 700));
-
-  const email = input.email.trim().toLowerCase();
-  if (!email.includes("@")) {
-    throw new Error("Enter a valid email address.");
-  }
-  if (input.password.length < 8) {
-    throw new Error("Password must be at least 8 characters.");
-  }
-  if (input.password.toLowerCase().includes("wrong") || email.startsWith("invalid")) {
-    throw new Error("Invalid email or password. (Demo: use any password with 8+ characters.)");
-  }
-
-  const isPrimaryDemo = input.role === "super-admin";
-  const user: SessionUser = {
-    id: isPrimaryDemo ? DEMO_CURRENT_USER.id : `DEMO-${input.role}`,
-    name: isPrimaryDemo ? DEMO_CURRENT_USER.name : displayNameFromEmail(email),
-    email,
-    role: input.role,
-    team: isPrimaryDemo ? DEMO_CURRENT_USER.team : "Customer Success — EMEA",
-  };
-
-  saveSession(user, input.remember);
-  return user;
+  const result = await authRequest<{ user: SessionUser }>("POST", input);
+  return result.user;
 }
 
-export function saveSession(user: SessionUser, remember: boolean): void {
-  if (typeof window === "undefined") return;
-  const storage = remember ? window.localStorage : window.sessionStorage;
-  storage.setItem(STORAGE_KEY, JSON.stringify(user));
+export async function getCurrentSession(): Promise<SessionUser | null> {
+  const result = await authRequest<{ user: SessionUser | null }>("GET");
+  return result.user;
 }
 
-export function loadSession(): SessionUser | null {
-  if (typeof window === "undefined") return null;
-  const raw =
-    window.localStorage.getItem(STORAGE_KEY) ??
-    window.sessionStorage.getItem(STORAGE_KEY);
-  if (!raw) return null;
-  try {
-    return JSON.parse(raw) as SessionUser;
-  } catch {
-    return null;
-  }
-}
-
-export function clearSession(): void {
-  if (typeof window === "undefined") return;
-  window.localStorage.removeItem(STORAGE_KEY);
-  window.sessionStorage.removeItem(STORAGE_KEY);
+export function signOut(): Promise<void> {
+  return authRequest<void>("DELETE");
 }
 
 export function userCan(user: SessionUser, permission: Permission): boolean {

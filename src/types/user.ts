@@ -32,6 +32,7 @@ export type Permission =
   | "data.view"
   | "data.manage"
   | "models.view"
+  | "models.manage"
   | "analytics.view"
   | "analytics.export"
   | "alerts.manage"

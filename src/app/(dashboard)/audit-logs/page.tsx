@@ -10,7 +10,7 @@ import { FilterSelect } from "@/components/common/filter-select";
 import { DataTable } from "@/components/common/data-table";
 import { ExportButton } from "@/components/common/export-button";
 import { PageHeader } from "@/components/common/page-header";
-import { DemoBadge } from "@/components/common/demo-badge";
+import { DatabaseBadge } from "@/components/common/demo-badge";
 import { ErrorState } from "@/components/common/error-state";
 import { TableSkeleton } from "@/components/common/loading-state";
 import { useAuth } from "@/lib/auth";
@@ -160,7 +160,7 @@ export default function AuditLogsPage() {
         <PageHeader
           title="Audit Logs"
           description="Append-only record of platform actions and changes."
-          badges={<DemoBadge />}
+          badges={<DatabaseBadge />}
         />
         <ErrorState onRetry={() => auditQuery.refetch()} />
       </div>
@@ -172,7 +172,7 @@ export default function AuditLogsPage() {
       <PageHeader
         title="Audit Logs"
         description="Append-only record of platform actions and changes."
-        badges={<DemoBadge />}
+        badges={<DatabaseBadge />}
         actions={
           <>
             <Button

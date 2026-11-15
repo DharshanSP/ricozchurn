@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, LogOut, ScrollText, Settings } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -22,11 +23,20 @@ import { toasts } from "@/lib/toast";
 export function UserMenu() {
   const { user, can, signOut } = useAuth();
   const router = useRouter();
+  const queryClient = useQueryClient();
 
-  function handleSignOut() {
-    signOut();
-    toasts.info("Signed out", "Your demo session has been cleared.");
-    router.push("/login");
+  async function handleSignOut() {
+    try {
+      await signOut();
+      queryClient.clear();
+      toasts.info("Signed out", "Your database session has ended.");
+      router.push("/login");
+    } catch (error) {
+      toasts.error(
+        "Could not sign out",
+        error instanceof Error ? error.message : "The request failed."
+      );
+    }
   }
 
   return (
@@ -93,7 +103,7 @@ export function UserMenu() {
         ) : null}
         <DropdownMenuSeparator />
         <div className="px-2 py-1.5 text-[11px] text-muted-foreground">
-          Demo session — data resets on refresh.
+          Authenticated database session.
         </div>
         <DropdownMenuItem onSelect={handleSignOut}>
           <LogOut className="size-4" />

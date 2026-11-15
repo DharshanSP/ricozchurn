@@ -16,7 +16,7 @@ export default function SessionExpiredPage() {
           Your session timed out
         </h2>
         <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
-          For security, inactive demo sessions expire. Sign in again to return
+          For security, inactive sessions expire. Sign in again to return
           to your customer success workspace.
         </p>
       </div>

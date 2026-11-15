@@ -12,18 +12,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { useAuth } from "@/lib/auth";
 import { getErrorMessage } from "@/lib/format";
 import { toasts } from "@/lib/toast";
-import { USER_ROLES } from "@/constants/options";
-import { ROLE_LABELS } from "@/constants/roles";
 
 const loginSchema = z.object({
   email: z
@@ -31,7 +22,6 @@ const loginSchema = z.object({
     .min(1, "Email is required")
     .refine((value) => value.includes("@"), "Enter a valid email address"),
   password: z.string().min(8, "Password must be at least 8 characters"),
-  role: z.enum(["super-admin", "admin", "analyst", "csm", "viewer"]),
   remember: z.boolean(),
 });
 
@@ -39,16 +29,15 @@ type LoginValues = z.infer<typeof loginSchema>;
 
 export default function LoginPage() {
   const router = useRouter();
-  const { signIn } = useAuth();
+  const { signIn, sessionError } = useAuth();
   const [showPassword, setShowPassword] = React.useState(false);
   const [formError, setFormError] = React.useState<string | null>(null);
 
   const form = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
     defaultValues: {
-      email: "amara.okafor@churnguard.example",
-      password: "demo-password",
-      role: "super-admin",
+      email: "",
+      password: "",
       remember: true,
     },
   });
@@ -64,10 +53,7 @@ export default function LoginPage() {
     setFormError(null);
     try {
       const user = await signIn(values);
-      toasts.success(
-        `Signed in as ${user.name}`,
-        "Demo session created locally — reloading keeps you signed in when 'Remember me' is checked."
-      );
+      toasts.success(`Signed in as ${user.name}`, "Your account session is active.");
       router.push("/dashboard");
       router.refresh();
     } catch (error) {
@@ -84,12 +70,20 @@ export default function LoginPage() {
         </p>
       </div>
 
+      {sessionError ? (
+        <Alert variant="destructive">
+          <AlertCircle className="size-4" />
+          <AlertTitle>Unable to verify your session</AlertTitle>
+          <AlertDescription>{sessionError}</AlertDescription>
+        </Alert>
+      ) : null}
+
       <Alert className="border-blue-200 bg-blue-50/60 text-blue-900 dark:border-blue-900/60 dark:bg-blue-950/30 dark:text-blue-200">
         <Lock className="size-4" />
-        <AlertTitle className="text-[13px]">Demo credentials</AlertTitle>
+        <AlertTitle className="text-[13px]">Database-backed account</AlertTitle>
         <AlertDescription className="text-xs leading-relaxed opacity-90">
-          Authentication is simulated. Use any email and a password of 8+
-          characters. Choose a role to preview permission-based access.
+          Use an active account created by your administrator. The initial local
+          account passwords are printed once when the database is seeded.
         </AlertDescription>
       </Alert>
 
@@ -152,31 +146,6 @@ export default function LoginPage() {
           ) : null}
         </div>
 
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="role">Sign in as</Label>
-          <Controller
-            control={control}
-            name="role"
-            render={({ field }) => (
-              <Select value={field.value} onValueChange={field.onChange}>
-                <SelectTrigger id="role" className="w-full">
-                  <SelectValue placeholder="Select a role" />
-                </SelectTrigger>
-                <SelectContent>
-                  {USER_ROLES.map((role) => (
-                    <SelectItem key={role} value={role}>
-                      {ROLE_LABELS[role]}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            )}
-          />
-          <p className="text-[11px] text-muted-foreground">
-            Viewer roles have read-only access to protected modules.
-          </p>
-        </div>
-
         <div className="flex items-center gap-2">
           <Controller
             control={control}
@@ -217,8 +186,7 @@ export default function LoginPage() {
       </form>
 
       <p className="text-center text-[11px] leading-relaxed text-muted-foreground">
-        By signing in you acknowledge this is a demonstration environment with
-        sample customer data only.
+        Your account role and access are set by your administrator.
       </p>
     </div>
   );

@@ -32,21 +32,11 @@ import {
 import { cn } from "@/lib/utils";
 import { DataTable, type DataTableColumn } from "@/components/common/data-table";
 import { PageHeader } from "@/components/common/page-header";
-import { DemoBadge } from "@/components/common/demo-badge";
+import { DatabaseBadge } from "@/components/common/demo-badge";
+import { ErrorState } from "@/components/common/error-state";
 import { ChartTooltipContent, ChartLegend } from "@/components/charts/chart-tooltip";
-import {
-  ACTIVITY_RISK,
-  HIGH_RISK_CUSTOMERS,
-  RISK_DISTRIBUTION,
-  RISK_TREND,
-  SEGMENT_RISK,
-} from "@/mock-data/risk";
+import { useRiskAnalysis } from "@/hooks/use-analytics";
 import type { Customer } from "@/types/customer";
-
-const totalCustomers = RISK_DISTRIBUTION.reduce(
-  (sum, slice) => sum + slice.count,
-  0
-);
 
 const riskColumns: DataTableColumn<Customer>[] = [
   {
@@ -132,14 +122,33 @@ const riskColumns: DataTableColumn<Customer>[] = [
 ];
 
 export default function RiskAnalysisPage() {
+  const riskQuery = useRiskAnalysis();
+  const distribution = riskQuery.data?.distribution ?? [];
+  const trend = riskQuery.data?.trend ?? [];
+  const segments = riskQuery.data?.segments ?? [];
+  const activity = riskQuery.data?.activity ?? [];
+  const highRiskCustomers = riskQuery.data?.highRiskCustomers ?? [];
+  const totalCustomers = distribution.reduce(
+    (sum, slice) => sum + slice.count,
+    0
+  );
+
   return (
     <div className="space-y-4">
       <PageHeader
         title="Risk Analysis"
         description="Churn risk distribution, trends and segment breakdown across the customer base."
-        badges={<DemoBadge />}
+        badges={<DatabaseBadge />}
       />
 
+      {riskQuery.isError ? (
+        <ErrorState
+          title="Risk analysis could not be loaded"
+          description={riskQuery.error.message}
+          onRetry={() => void riskQuery.refetch()}
+        />
+      ) : (
+      <>
       <div className="grid gap-4 xl:grid-cols-2">
         <Card>
           <CardHeader>
@@ -154,7 +163,7 @@ export default function RiskAnalysisPage() {
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
                     <Pie
-                      data={RISK_DISTRIBUTION}
+                      data={distribution}
                       dataKey="count"
                       nameKey="label"
                       innerRadius={58}
@@ -162,7 +171,7 @@ export default function RiskAnalysisPage() {
                       paddingAngle={2}
                       stroke="none"
                     >
-                      {RISK_DISTRIBUTION.map((slice) => (
+                      {distribution.map((slice) => (
                         <Cell
                           key={slice.level}
                           fill={RISK_CONFIG[slice.level].hex}
@@ -180,7 +189,7 @@ export default function RiskAnalysisPage() {
                 </div>
               </div>
               <div className="w-full space-y-1.5">
-                {RISK_DISTRIBUTION.map((slice) => (
+                {distribution.map((slice) => (
                   <div
                     key={slice.level}
                     className="flex items-center justify-between text-xs"
@@ -217,7 +226,7 @@ export default function RiskAnalysisPage() {
           <CardContent className="pt-1">
             <div className="h-[260px] w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={RISK_TREND} margin={{ top: 8, right: 20, left: 32, bottom: 0 }}>
+                <LineChart data={trend} margin={{ top: 8, right: 20, left: 32, bottom: 0 }}>
                   <CartesianGrid
                     strokeDasharray="3 3"
                     vertical={false}
@@ -275,7 +284,7 @@ export default function RiskAnalysisPage() {
             <div className="h-[260px] w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart
-                  data={SEGMENT_RISK}
+                  data={segments}
                   margin={{ top: 8, right: 20, left: -12, bottom: 0 }}
                   barGap={4}
                   maxBarSize={30}
@@ -343,7 +352,7 @@ export default function RiskAnalysisPage() {
             <div className="h-[260px] w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart
-                  data={ACTIVITY_RISK}
+                  data={activity}
                   margin={{ top: 8, right: 20, left: 32, bottom: 0 }}
                 >
                   <CartesianGrid
@@ -391,14 +400,17 @@ export default function RiskAnalysisPage() {
         <CardContent className="p-0">
           <DataTable
             columns={riskColumns}
-            rows={HIGH_RISK_CUSTOMERS}
+            rows={highRiskCustomers}
             rowKey={(row) => row.id}
+            isLoading={riskQuery.isLoading}
             emptyTitle="No high-risk customers"
             emptyDescription="All accounts are currently below the high-risk threshold."
             columnVisibility
           />
         </CardContent>
       </Card>
+      </>
+      )}
     </div>
   );
 }

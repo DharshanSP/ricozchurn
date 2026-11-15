@@ -11,15 +11,19 @@ import { FilterSelect } from "@/components/common/filter-select";
 import { DataTable } from "@/components/common/data-table";
 import { ExportButton } from "@/components/common/export-button";
 import { PageHeader } from "@/components/common/page-header";
-import { DemoBadge } from "@/components/common/demo-badge";
+import { DatabaseBadge } from "@/components/common/demo-badge";
 import { ErrorState } from "@/components/common/error-state";
 import { TableSkeleton } from "@/components/common/loading-state";
 import { KpiCard } from "@/components/dashboard/kpi-card";
 import { useAuth } from "@/lib/auth";
-import { toasts } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { formatRelative } from "@/lib/format";
-import { useAlerts, useAlertCounts, useUpdateAlert } from "@/hooks/use-alerts";
+import {
+  useAcknowledgeOpenAlerts,
+  useAlerts,
+  useAlertCounts,
+  useUpdateAlert,
+} from "@/hooks/use-alerts";
 import {
   ALERT_SEVERITIES,
   ALERT_STATUSES,
@@ -113,6 +117,7 @@ export default function AlertsPage() {
   const alertsQuery = useAlerts(query);
   const countsQuery = useAlertCounts();
   const updateAlert = useUpdateAlert();
+  const acknowledgeAll = useAcknowledgeOpenAlerts();
 
   const data = alertsQuery.data ?? [];
   const counts = countsQuery.data ?? {
@@ -138,7 +143,7 @@ export default function AlertsPage() {
   }
 
   function handleAcknowledgeAll() {
-    toasts.demoSaved("All open alerts acknowledged in the demo store.");
+    acknowledgeAll.mutate();
   }
 
   const columns = [
@@ -272,7 +277,7 @@ export default function AlertsPage() {
         <PageHeader
           title="Alerts"
           description="Review and triage churn risk alerts."
-          badges={<DemoBadge />}
+          badges={<DatabaseBadge />}
         />
         <ErrorState onRetry={() => alertsQuery.refetch()} />
       </div>
@@ -284,7 +289,7 @@ export default function AlertsPage() {
       <PageHeader
         title="Alerts"
         description="Alert queue for churn risk signals and platform events."
-        badges={<DemoBadge />}
+        badges={<DatabaseBadge />}
         actions={
           <>
             <Button
@@ -305,7 +310,7 @@ export default function AlertsPage() {
               variant="outline"
               size="sm"
               onClick={handleAcknowledgeAll}
-              disabled={!canManage}
+              disabled={!canManage || counts.open === 0 || acknowledgeAll.isPending}
             >
               Acknowledge all
             </Button>

@@ -1,7 +1,4 @@
 import { format, formatDistance } from "date-fns";
-import { DEMO_TODAY } from "@/constants/app";
-
-const DEMO_NOW = new Date(DEMO_TODAY);
 
 export function formatCurrency(value: number, compact = false): string {
   return new Intl.NumberFormat("en-US", {
@@ -46,7 +43,7 @@ export function formatDateTime(iso: string): string {
 }
 
 export function formatRelative(iso: string): string {
-  return formatDistance(new Date(iso), DEMO_NOW, { addSuffix: true });
+  return formatDistance(new Date(iso), new Date(), { addSuffix: true });
 }
 
 export function formatDuration(seconds: number): string {

@@ -5,10 +5,10 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { RefreshCw, ArrowRight } from "lucide-react";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
-import { usePredictions } from "@/hooks/use-predictions";
+import { usePredictions, useReviewPrediction } from "@/hooks/use-predictions";
+import { useCustomerOptions } from "@/hooks/use-customers";
 import { useAuth } from "@/lib/auth";
 import { formatPercent, formatRelative } from "@/lib/format";
-import { toasts } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { RISK_CONFIG, RISK_LEVELS } from "@/constants/risk";
 import {
@@ -17,7 +17,6 @@ import {
   REVIEW_STATUS_CLASSES,
   REVIEW_STATUS_LABELS,
 } from "@/constants/options";
-import { CUSTOMERS } from "@/mock-data/customers";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -25,7 +24,7 @@ import { DataTable, type DataTableColumn } from "@/components/common/data-table"
 import { ExportButton } from "@/components/common/export-button";
 import { FilterSelect } from "@/components/common/filter-select";
 import { PageHeader } from "@/components/common/page-header";
-import { DemoBadge } from "@/components/common/demo-badge";
+import { DatabaseBadge } from "@/components/common/demo-badge";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { SearchInput } from "@/components/common/search-input";
 import { StatusBadge } from "@/components/common/status-badge";
@@ -36,6 +35,7 @@ import type {
   Prediction,
   PredictionReviewStatus,
 } from "@/types/prediction";
+import type { CustomerOption } from "@/services/api/customers";
 
 const RISK_FILTER_OPTIONS: { label: string; value: string }[] = [
   { label: "All risk levels", value: "all" },
@@ -56,9 +56,12 @@ const REVIEW_FILTER_OPTIONS: { label: string; value: string }[] = [
 const SEGMENT_FILTER_OPTIONS: { label: string; value: string }[] =
   CUSTOMER_SEGMENTS.map((segment) => ({ label: segment, value: segment }));
 
-function predictionExportRows(rows: Prediction[]): Record<string, string | number>[] {
+function predictionExportRows(
+  rows: Prediction[],
+  customers: Map<string, CustomerOption>
+): Record<string, string | number>[] {
   return rows.map((row) => {
-    const customer = CUSTOMERS.find((item) => item.id === row.customerId);
+    const customer = customers.get(row.customerId);
     return {
       id: row.id,
       customer: row.customerName,
@@ -76,15 +79,13 @@ export default function PredictionsPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { can } = useAuth();
+  const customerOptionsQuery = useCustomerOptions();
   const customerById = React.useMemo(
     () =>
       new Map(
-        CUSTOMERS.map((customer) => [
-          customer.id,
-          { email: customer.email, plan: customer.plan },
-        ])
+        (customerOptionsQuery.data ?? []).map((customer) => [customer.id, customer])
       ),
-    []
+    [customerOptionsQuery.data]
   );
 
   const [search, setSearch] = React.useState(searchParams.get("search") ?? "");
@@ -160,6 +161,7 @@ export default function PredictionsPage() {
   };
 
   const predictionsQuery = usePredictions(query);
+  const reviewMutation = useReviewPrediction();
   const [reviewRow, setReviewRow] = React.useState<Prediction | null>(null);
 
   function handleReviewMark(row: Prediction) {
@@ -169,9 +171,10 @@ export default function PredictionsPage() {
 
   function confirmReview() {
     if (!reviewRow) return;
-    toasts.demoSaved("Prediction marked as reviewed in the demo store.");
-    predictionsQuery.refetch();
-    setReviewRow(null);
+    reviewMutation.mutate(
+      { id: reviewRow.id, status: "reviewed" },
+      { onSuccess: () => setReviewRow(null) }
+    );
   }
 
   const columns: DataTableColumn<Prediction>[] = [
@@ -295,7 +298,7 @@ export default function PredictionsPage() {
       <PageHeader
         title="Churn Predictions"
         description="Model-generated churn risk scores for every account, ranked by probability."
-        badges={<DemoBadge />}
+        badges={<DatabaseBadge />}
         actions={
           <>
             <ExportButton
@@ -310,7 +313,10 @@ export default function PredictionsPage() {
                 { header: "Predicted at", key: "predictedAt" },
                 { header: "Review status", key: "reviewStatus" },
               ]}
-              rows={predictionExportRows(predictionsQuery.data?.data ?? [])}
+              rows={predictionExportRows(
+                predictionsQuery.data?.data ?? [],
+                customerById
+              )}
               permission="predictions.view"
             />
             <Button
@@ -435,11 +441,12 @@ export default function PredictionsPage() {
         title="Mark prediction as reviewed"
         description={
           reviewRow
-            ? `Mark "${reviewRow.customerName}" as reviewed? This updates the local demo store only.`
+            ? `Mark "${reviewRow.customerName}" as reviewed? This action will be saved to the database.`
             : ""
         }
         confirmLabel="Mark reviewed"
         onConfirm={confirmReview}
+        loading={reviewMutation.isPending}
       />
     </div>
   );

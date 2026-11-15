@@ -1,4 +1,5 @@
 import type { RiskLevel } from "@/types/common";
+import type { Customer } from "@/types/customer";
 
 export interface RiskThresholds {
   high: number;
@@ -44,4 +45,13 @@ export interface RiskTrendPoint {
 export interface RiskFilterState {
   segment: string;
   dateRange: string;
+}
+
+export interface RiskAnalysis {
+  distribution: RiskDistributionSlice[];
+  segments: SegmentRiskRow[];
+  tenure: TenureRiskRow[];
+  activity: ActivityRiskRow[];
+  trend: RiskTrendPoint[];
+  highRiskCustomers: Customer[];
 }

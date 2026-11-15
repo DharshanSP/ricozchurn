@@ -13,7 +13,6 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { DATE_RANGE_OPTIONS } from "@/constants/options";
-import { DEMO_BASE_DATE } from "@/mock-data/seed";
 
 export interface DateRangeSelection {
   preset: string;
@@ -23,7 +22,7 @@ export interface DateRangeSelection {
 }
 
 export function getPresetRange(preset: string): DateRangeSelection {
-  const to = DEMO_BASE_DATE;
+  const to = new Date();
   const option = DATE_RANGE_OPTIONS.find((item) => item.value === preset);
   const from = (() => {
     switch (preset) {
@@ -128,7 +127,7 @@ export function DateRangePicker({
               defaultMonth={value.to}
               selected={draft}
               onSelect={setDraft}
-              disabled={{ after: DEMO_BASE_DATE }}
+              disabled={{ after: new Date() }}
               className="border-b"
             />
             <div className="flex items-center justify-between gap-2 p-2">

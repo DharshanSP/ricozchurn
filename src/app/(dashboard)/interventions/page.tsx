@@ -11,7 +11,6 @@ import { useAuth } from "@/lib/auth";
 import { formatDate, formatRelative, getErrorMessage } from "@/lib/format";
 import { toasts } from "@/lib/toast";
 import { cn } from "@/lib/utils";
-import { DEMO_BASE_DATE } from "@/mock-data/seed";
 import { getPresetRange } from "@/components/common/date-range-picker";
 import { DEFAULT_PAGE_SIZE } from "@/constants/app";
 import {
@@ -50,7 +49,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DataTable } from "@/components/common/data-table";
 import { ExportButton } from "@/components/common/export-button";
 import { PageHeader } from "@/components/common/page-header";
-import { DemoBadge } from "@/components/common/demo-badge";
+import { DatabaseBadge } from "@/components/common/demo-badge";
 import { SearchInput } from "@/components/common/search-input";
 import { DateRangePicker } from "@/components/common/date-range-picker";
 import { Controller, useForm } from "react-hook-form";
@@ -310,7 +309,7 @@ export default function InterventionsPage() {
       sortable: true,
       cell: (row: Intervention) => {
         const overdue =
-          new Date(row.dueDate) < DEMO_BASE_DATE &&
+          new Date(row.dueDate) < new Date() &&
           row.status !== "completed" &&
           row.status !== "cancelled";
         return (
@@ -369,7 +368,7 @@ export default function InterventionsPage() {
       <PageHeader
         title="Interventions"
         description="Plan, track and complete retention interventions for at-risk customers."
-        badges={<DemoBadge />}
+        badges={<DatabaseBadge />}
         actions={
           <>
             <ExportButton
@@ -559,7 +558,7 @@ export default function InterventionsPage() {
           <DialogHeader>
             <DialogTitle>Log a new intervention</DialogTitle>
             <DialogDescription>
-              Create a retention intervention in the demo store.
+              Create a retention intervention and save it to the database.
             </DialogDescription>
           </DialogHeader>
           <form

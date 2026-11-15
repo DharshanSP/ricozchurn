@@ -15,7 +15,7 @@ import {
   YAxis,
   CartesianGrid,
 } from "recharts";
-import { usePredictionDetail } from "@/hooks/use-predictions";
+import { usePredictionDetail, useReviewPrediction } from "@/hooks/use-predictions";
 import { useAuth } from "@/lib/auth";
 import {
   formatDateTime,
@@ -23,7 +23,6 @@ import {
   formatRelative,
   formatShortDate,
 } from "@/lib/format";
-import { toasts } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { RISK_CONFIG } from "@/constants/risk";
 import { REVIEW_STATUS_LABELS, REVIEW_STATUS_CLASSES } from "@/constants/options";
@@ -38,7 +37,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { PageHeader } from "@/components/common/page-header";
-import { DemoBadge } from "@/components/common/demo-badge";
+import { DatabaseBadge } from "@/components/common/demo-badge";
 import { ErrorState } from "@/components/common/error-state";
 import { InfoNote } from "@/components/common/info-note";
 import { StatusBadge } from "@/components/common/status-badge";
@@ -79,14 +78,15 @@ function MetricCard({
   );
 }
 
-export default async function PredictionDetailPage({
+export default function PredictionDetailPage({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const { id } = await params;
+  const { id } = React.use(params);
   const { can } = useAuth();
   const query = usePredictionDetail(id);
+  const reviewMutation = useReviewPrediction();
 
   if (query.isError) {
     return (
@@ -94,7 +94,7 @@ export default async function PredictionDetailPage({
         <PageHeader title="Prediction detail" />
         <ErrorState
           title="Prediction not found"
-          description={`No prediction with ID "${id}" exists in the demo store.`}
+          description={`No prediction with ID "${id}" exists in the database.`}
           onRetry={() => query.refetch()}
         />
       </div>
@@ -164,7 +164,7 @@ export default async function PredictionDetailPage({
               label={REVIEW_STATUS_LABELS[detail.reviewStatus]}
               className={REVIEW_STATUS_CLASSES[detail.reviewStatus]}
             />
-            <DemoBadge />
+            <DatabaseBadge />
           </>
         }
         actions={
@@ -175,15 +175,6 @@ export default async function PredictionDetailPage({
             >
               View customer <ArrowRight className="size-3" />
             </Link>
-            <Button
-              size="sm"
-              onClick={() =>
-                toasts.notConnected("Prediction review workflow")
-              }
-              disabled={!can("predictions.view")}
-            >
-              Request review
-            </Button>
           </>
         }
       />
@@ -384,10 +375,12 @@ export default async function PredictionDetailPage({
           {detail.reviewStatus === "pending" ? (
             <Button
               size="sm"
-              onClick={() => toasts.notConnected("Review submission")}
-              disabled={!can("predictions.view")}
+              onClick={() =>
+                reviewMutation.mutate({ id: detail.id, status: "reviewed" })
+              }
+              disabled={!can("predictions.view") || reviewMutation.isPending}
             >
-              Submit review
+              {reviewMutation.isPending ? "Saving…" : "Mark reviewed"}
             </Button>
           ) : null}
           <div className="rounded-xl border border-border/80 bg-card">

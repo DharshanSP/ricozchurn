@@ -1,36 +1,57 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# ChurnGuard
 
-## Getting Started
+ChurnGuard is a Next.js customer-success dashboard backed by PostgreSQL. Customer, prediction, intervention, alert, user, settings, and reporting data are read from and persisted to the configured database. The seed command adds starter records to PostgreSQL; the application does not fall back to an in-memory data store.
 
-First, run the development server:
+## Requirements
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+- Node.js 20.9 or newer
+- PostgreSQL 15 or newer
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Local setup
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+1. Install dependencies:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+   ```powershell
+   npm install
+   ```
 
-## Learn More
+2. Create a local environment file and set `DATABASE_URL` to a PostgreSQL database you control:
 
-To learn more about Next.js, take a look at the following resources:
+   ```powershell
+   Copy-Item .env.example .env.local
+   ```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+   The example URL is for a local PostgreSQL instance. Replace it if your database uses different credentials or a hosted provider.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+3. Generate and apply the database migrations:
 
-## Deploy on Vercel
+   ```powershell
+   npm run db:generate
+   npm run db:migrate
+   ```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+4. Add starter records:
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+   ```powershell
+   npm run db:seed
+   ```
+
+   Seeding is additive and does not truncate existing tables. It creates sample customer, prediction, intervention, and other starter records in the configured PostgreSQL database. For newly inserted users only, the seed command prints generated initial passwords once; store them securely. Only active accounts can sign in.
+
+5. Start the development server:
+
+   ```powershell
+   npm run dev
+   ```
+
+   Open [http://localhost:3000](http://localhost:3000).
+
+## Database commands
+
+- `npm run db:generate` creates a migration from the Drizzle schema.
+- `npm run db:migrate` applies pending migrations to `DATABASE_URL`.
+- `npm run db:seed` adds missing starter rows without deleting existing data.
+
+The application requires a reachable PostgreSQL database for authentication and dashboard APIs. Keep `.env.local` private and do not point migration or seed commands at a production database unless that is intentional.
+
+Email delivery, SSO, raw dataset upload, PDF export, and model retraining require external integrations that are not configured by this project.

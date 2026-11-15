@@ -1,13 +1,15 @@
 import type { ReportDefinition, ReportPayload } from "@/types/analytics";
-import { REPORTS, buildReportPayload } from "@/mock-data/analytics";
-import { simulateLatency } from "./client";
+import type { RiskAnalysis } from "@/types/risk";
+import { apiRequest } from "./client";
 
-export async function getReports(): Promise<ReportDefinition[]> {
-  await simulateLatency(160);
-  return REPORTS;
+export function getReports(): Promise<ReportDefinition[]> {
+  return apiRequest("analytics.reports");
 }
 
-export async function getReportPayload(reportId: string): Promise<ReportPayload> {
-  await simulateLatency(520);
-  return buildReportPayload(reportId);
+export function getReportPayload(reportId: string): Promise<ReportPayload> {
+  return apiRequest("analytics.report", { reportId });
+}
+
+export function getRiskAnalysis(): Promise<RiskAnalysis> {
+  return apiRequest("risk.analysis");
 }

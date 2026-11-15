@@ -5,7 +5,6 @@ import Link from "next/link";
 import { ArrowRight, CheckCircle2 } from "lucide-react";
 import { useIntervention, useUpdateInterventionStatus } from "@/hooks/use-interventions";
 import { useAuth } from "@/lib/auth";
-import { DEMO_BASE_DATE } from "@/mock-data/seed";
 import { formatDate, formatRelative } from "@/lib/format";
 import { initials } from "@/lib/format";
 import { toasts } from "@/lib/toast";
@@ -41,19 +40,19 @@ import {
 } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { PageHeader } from "@/components/common/page-header";
-import { DemoBadge } from "@/components/common/demo-badge";
+import { DatabaseBadge } from "@/components/common/demo-badge";
 import { ErrorState } from "@/components/common/error-state";
 import { InfoNote } from "@/components/common/info-note";
 import type { InterventionOutcome } from "@/types/intervention";
 
 const OUTCOME_CHOICES: InterventionOutcome[] = ["retained", "churned", "extended"];
 
-export default async function InterventionDetailPage({
+export default function InterventionDetailPage({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const { id } = await params;
+  const { id } = React.use(params);
   const { can } = useAuth();
   const query = useIntervention(id);
   const updateMutation = useUpdateInterventionStatus();
@@ -91,7 +90,7 @@ export default async function InterventionDetailPage({
   }
 
   const overdue =
-    new Date(intervention.dueDate) < DEMO_BASE_DATE &&
+    new Date(intervention.dueDate) < new Date() &&
     intervention.status !== "completed" &&
     intervention.status !== "cancelled";
 
@@ -104,7 +103,7 @@ export default async function InterventionDetailPage({
       { id, status: "completed", outcome },
       {
         onSuccess: () => {
-          toasts.demoSaved("Outcome recorded in the demo store.");
+          toasts.success("Outcome recorded.");
           setRecordDialogOpen(false);
         },
       }
@@ -130,7 +129,7 @@ export default async function InterventionDetailPage({
             >
               {PRIORITY_LABELS[intervention.priority]}
             </Badge>
-            <DemoBadge />
+            <DatabaseBadge />
           </>
         }
         actions={

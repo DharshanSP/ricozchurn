@@ -1,63 +1,50 @@
-/**
- * Central API client.
- *
- * When `NEXT_PUBLIC_API_URL` is configured the service layer can call a real
- * backend. Until then services resolve against the demo dataset in
- * `src/mock-data` and mutations are kept in an in-memory store.
- */
-export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "";
-
-export const isLiveApiEnabled = API_BASE_URL.length > 0;
-
 export class ApiError extends Error {
-  status: number;
-  details?: unknown;
-
-  constructor(message: string, status = 500, details?: unknown) {
+  constructor(
+    message: string,
+    readonly status: number,
+    readonly details?: unknown
+  ) {
     super(message);
     this.name = "ApiError";
-    this.status = status;
-    this.details = details;
   }
-}
-
-export async function simulateLatency(ms = 280): Promise<void> {
-  if (isLiveApiEnabled) return;
-  await new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 export async function apiRequest<T>(
-  path: string,
-  init?: RequestInit
+  action: string,
+  input?: unknown
 ): Promise<T> {
-  if (!isLiveApiEnabled) {
-    throw new ApiError(
-      "No backend is configured for this environment. Connect NEXT_PUBLIC_API_URL to enable live requests.",
-      0
-    );
-  }
-
-  const response = await fetch(`${API_BASE_URL}${path}`, {
-    headers: {
-      "Content-Type": "application/json",
-      ...(init?.headers ?? {}),
-    },
-    ...init,
+  const response = await fetch("/api/data", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: "same-origin",
+    body: JSON.stringify({ action, input }),
   });
 
+  let payload: unknown;
+  try {
+    payload = await response.json();
+  } catch {
+    throw new ApiError("The server returned an invalid response.", response.status);
+  }
+
   if (!response.ok) {
-    let details: unknown;
-    try {
-      details = await response.json();
-    } catch {
-      details = undefined;
-    }
+    const error =
+      typeof payload === "object" && payload !== null && "error" in payload
+        ? payload.error
+        : undefined;
     throw new ApiError(
-      `Request failed with status ${response.status}`,
+      typeof error === "string" ? error : `Request failed with status ${response.status}.`,
       response.status,
-      details
+      payload
     );
   }
 
-  return (await response.json()) as T;
+  if (
+    typeof payload !== "object" ||
+    payload === null ||
+    !("data" in payload)
+  ) {
+    throw new ApiError("The server response did not contain data.", response.status);
+  }
+  return payload.data as T;
 }

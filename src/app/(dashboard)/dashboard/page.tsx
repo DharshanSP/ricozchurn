@@ -61,7 +61,7 @@ import {
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PageHeader } from "@/components/common/page-header";
-import { DemoBadge } from "@/components/common/demo-badge";
+import { DatabaseBadge } from "@/components/common/demo-badge";
 import { ExportButton } from "@/components/common/export-button";
 import { ErrorState } from "@/components/common/error-state";
 import { KpiCard } from "@/components/dashboard/kpi-card";
@@ -156,7 +156,7 @@ export default function DashboardPage() {
       <PageHeader
         title="Overview"
         description="Monitor churn risk, retention activity and customer health across the book of business."
-        badges={<DemoBadge />}
+        badges={<DatabaseBadge />}
         actions={
           <>
             <Button

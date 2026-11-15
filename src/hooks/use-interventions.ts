@@ -46,7 +46,7 @@ export function useCreateIntervention() {
     onSuccess: (created) => {
       queryClient.invalidateQueries({ queryKey: interventionKeys.all });
       queryClient.invalidateQueries({ queryKey: ["dashboard"] });
-      toasts.demoSaved(`Intervention ${created.id} created in the demo store.`);
+      toasts.success(`Intervention ${created.id} created.`);
     },
   });
 }
@@ -66,7 +66,7 @@ export function useUpdateInterventionStatus() {
     onSuccess: (updated) => {
       queryClient.invalidateQueries({ queryKey: interventionKeys.all });
       queryClient.invalidateQueries({ queryKey: ["dashboard"] });
-      toasts.demoSaved(`Intervention ${updated.id} marked ${updated.status}.`);
+      toasts.success(`Intervention ${updated.id} marked ${updated.status}.`);
     },
   });
 }
@@ -81,7 +81,7 @@ export function useAddInterventionNote() {
       queryClient.invalidateQueries({
         queryKey: interventionKeys.detail(variables.id),
       });
-      toasts.demoSaved("Note added to the demo timeline.");
+      toasts.success("Note added to the timeline.");
     },
   });
 }

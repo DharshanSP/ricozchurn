@@ -35,7 +35,7 @@ import {
 import { DataTable } from "@/components/common/data-table";
 import { ExportButton } from "@/components/common/export-button";
 import { PageHeader } from "@/components/common/page-header";
-import { DemoBadge } from "@/components/common/demo-badge";
+import { DatabaseBadge } from "@/components/common/demo-badge";
 import type { Customer } from "@/types/customer";
 
 function customerExportRows(customers: Customer[]) {
@@ -211,7 +211,7 @@ export default function CustomersPage() {
       <PageHeader
         title="Customers"
         description="Browse customer accounts, health signals and churn probabilities."
-        badges={<DemoBadge />}
+        badges={<DatabaseBadge />}
         actions={
           <>
             <ExportButton

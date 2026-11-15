@@ -22,8 +22,8 @@ export function useUpdateRiskThresholds() {
     mutationFn: (thresholds: RiskThresholds) => updateRiskThresholds(thresholds),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: settingsKeys.all });
-      toasts.demoSaved(
-        "Risk thresholds updated in the demo store. Existing predictions keep their stored classification."
+      toasts.success(
+        "Risk thresholds updated. Existing predictions keep their stored classification."
       );
     },
   });
@@ -35,7 +35,7 @@ export function useUpdateSettings() {
     mutationFn: (patch: Partial<AppSettings>) => updateSettings(patch),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: settingsKeys.all });
-      toasts.demoSaved("Settings updated in the demo store.");
+      toasts.success("Settings updated.");
     },
   });
 }
