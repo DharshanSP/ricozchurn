@@ -58,9 +58,5 @@ Email delivery, SSO, raw dataset upload, PDF export, and model retraining requir
 
 
 admin signin credentials:
-Name	Role	Email	Password
-Dharshan	Super admin	dharshan@churnguard.example	jswErR6q4_7dHf-w6s0FyRD04So-PYLE
-Aswathi Preman	Admin	aswathi.preman@churnguard.example	IwuH85VhYfLpInGxaV0IFvMyZfh-Q-BD
-Lakshay	Analyst	lakshay@churnguard.example	aYruaI656j1SjhfvSYFwXl6UavYHTCSh
-Rushikesh Panmand	Analyst	rushikesh.panmand@churnguard.example	61fM5EUvgjSY8gr2KT28lMRgQHqiLNZ_
-Tanishtha Soni	Viewer	tanishtha.soni@churnguard.example	afqvv04QwYXN4MG7sbkl98blF5Ra1bDG
+<img width="872" height="252" alt="image" src="https://github.com/user-attachments/assets/e4c33410-dc75-46da-ae1e-9d588c1c6040" />
+
