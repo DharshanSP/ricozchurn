@@ -55,3 +55,12 @@ ChurnGuard is a Next.js customer-success dashboard backed by PostgreSQL. Custome
 The application requires a reachable PostgreSQL database for authentication and dashboard APIs. Keep `.env.local` private and do not point migration or seed commands at a production database unless that is intentional.
 
 Email delivery, SSO, raw dataset upload, PDF export, and model retraining require external integrations that are not configured by this project.
+
+
+admin signin credentials:
+Name	Role	Email	Password
+Dharshan	Super admin	dharshan@churnguard.example	jswErR6q4_7dHf-w6s0FyRD04So-PYLE
+Aswathi Preman	Admin	aswathi.preman@churnguard.example	IwuH85VhYfLpInGxaV0IFvMyZfh-Q-BD
+Lakshay	Analyst	lakshay@churnguard.example	aYruaI656j1SjhfvSYFwXl6UavYHTCSh
+Rushikesh Panmand	Analyst	rushikesh.panmand@churnguard.example	61fM5EUvgjSY8gr2KT28lMRgQHqiLNZ_
+Tanishtha Soni	Viewer	tanishtha.soni@churnguard.example	afqvv04QwYXN4MG7sbkl98blF5Ra1bDG
